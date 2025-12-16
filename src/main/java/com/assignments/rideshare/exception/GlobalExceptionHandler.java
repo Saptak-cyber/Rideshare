@@ -1,5 +1,6 @@
 package com.assignments.rideshare.exception;
 
+import io.swagger.v3.oas.annotations.Hidden;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -13,7 +14,8 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
 
-@RestControllerAdvice
+@Hidden  // ⚠️ This tells Swagger to ignore this class
+@RestControllerAdvice(basePackages = "com.assignments.rideshare.controller")
 public class GlobalExceptionHandler {
     
     @ExceptionHandler(NotFoundException.class)

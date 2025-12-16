@@ -112,7 +112,10 @@ public class RideQueryService {
         Criteria criteria = criteriaList.isEmpty() ? new Criteria() : new Criteria().andOperator(criteriaList);
         Query query = new Query(criteria);
 
-        String sortKey = Optional.ofNullable(sortField).orElse("fareAmount");
+        // Filter out blank strings before applying default
+        String sortKey = Optional.ofNullable(sortField)
+                .filter(s -> !s.isBlank())
+                .orElse("fareAmount");
         Sort.Direction direction = "desc".equalsIgnoreCase(order) ? Sort.Direction.DESC : Sort.Direction.ASC;
         query.with(Sort.by(direction, sortKey));
         query.with(PageRequest.of(page, size));

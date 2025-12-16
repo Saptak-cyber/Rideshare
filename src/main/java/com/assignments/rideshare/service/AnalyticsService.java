@@ -57,7 +57,21 @@ public class AnalyticsService {
                 project("totalRides", "completedRides", "cancelledRides", "avgDistance", "totalFare")
                         .and(Fields.UNDERSCORE_ID).as("driverId")
         );
-        return template.aggregate(aggregation, "rides", Document.class).getUniqueMappedResult();
+        Document result = template.aggregate(aggregation, "rides", Document.class).getUniqueMappedResult();
+        
+        // Return default document if no results found
+        if (result == null) {
+            Document defaultDoc = new Document();
+            defaultDoc.put("driverId", driverId);
+            defaultDoc.put("totalRides", 0);
+            defaultDoc.put("completedRides", 0);
+            defaultDoc.put("cancelledRides", 0);
+            defaultDoc.put("avgDistance", null);
+            defaultDoc.put("totalFare", 0.0);
+            return defaultDoc;
+        }
+        
+        return result;
     }
 
     public Document userSpending(String userId) {
@@ -71,7 +85,18 @@ public class AnalyticsService {
                         .count().as("completedRides"),
                 project("totalSpent", "completedRides").and(Fields.UNDERSCORE_ID).as("userId")
         );
-        return template.aggregate(aggregation, "rides", Document.class).getUniqueMappedResult();
+        Document result = template.aggregate(aggregation, "rides", Document.class).getUniqueMappedResult();
+        
+        // Return default document if no results found
+        if (result == null) {
+            Document defaultDoc = new Document();
+            defaultDoc.put("userId", userId);
+            defaultDoc.put("totalSpent", 0.0);
+            defaultDoc.put("completedRides", 0);
+            return defaultDoc;
+        }
+        
+        return result;
     }
 
     public List<Document> statusSummary() {

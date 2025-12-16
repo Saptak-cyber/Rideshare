@@ -31,6 +31,15 @@ public class JwtRequestFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         
+        // Skip JWT processing for Swagger UI and API docs
+        String path = request.getRequestURI();
+        if (path.startsWith("/swagger-ui") || path.startsWith("/api-docs") || 
+            path.startsWith("/v3/api-docs") || path.startsWith("/swagger-resources") ||
+            path.startsWith("/webjars") || path.equals("/swagger-ui.html")) {
+            chain.doFilter(request, response);
+            return;
+        }
+        
         final String authorizationHeader = request.getHeader("Authorization");
         
         String username = null;

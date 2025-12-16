@@ -50,11 +50,26 @@ public class SecurityConfig {
         http
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/auth/**").permitAll()
-                .requestMatchers("/api/v1/driver/**").hasAuthority("ROLE_DRIVER")
-                .requestMatchers("/api/v1/user/**").hasAuthority("ROLE_USER")
-                .requestMatchers("/api/v1/rides/**").authenticated()
-                .anyRequest().authenticated()
+                    // ⚠️ Swagger paths MUST be first!
+                    .requestMatchers(
+                        "/swagger-ui/**", 
+                        "/swagger-ui.html", 
+                        "/swagger-ui/index.html",
+                        "/swagger-ui.html/**",
+                        "/api-docs/**", 
+                        "/v3/api-docs/**", 
+                        "/v3/api-docs",
+                        "/swagger-resources/**", 
+                        "/webjars/**",
+                        "/swagger-ui/index.html/**"
+                    ).permitAll()
+                    // API endpoints
+                    .requestMatchers("/api/auth/**").permitAll()
+                    .requestMatchers("/api/v1/driver/**").hasAuthority("ROLE_DRIVER")
+                    .requestMatchers("/api/v1/user/**").hasAuthority("ROLE_USER")
+                    .requestMatchers("/api/v1/rides/**").authenticated()
+                    .requestMatchers("/api/v1/analytics/**").authenticated()
+                    .anyRequest().authenticated()
             )
             .sessionManagement(session -> session
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS)

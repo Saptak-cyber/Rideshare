@@ -44,8 +44,9 @@ public class RideService {
         ride.setPickupLocation(request.getPickupLocation());
         ride.setDropLocation(request.getDropLocation());
         ride.setStatus("REQUESTED");
-        ride.setDistanceKm(request.getDistanceKm());
-        ride.setFareAmount(request.getFareAmount());
+        // Default to 0.0 if not provided (as documented in API)
+        ride.setDistanceKm(request.getDistanceKm() != null ? request.getDistanceKm() : 0.0);
+        ride.setFareAmount(request.getFareAmount() != null ? request.getFareAmount() : 0.0);
         ride.setCreatedAt(new Date());
         ride.setRideDate(LocalDate.now());
         

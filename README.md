@@ -27,6 +27,7 @@ A mini Ride Sharing backend application built with **Spring Boot**, **MongoDB**,
   - Driver summary (total rides, completed, cancelled, avg distance, total fare)
   - User spending analytics
   - Status summary (count by status)
+- ✅ **Swagger/OpenAPI Documentation** - Interactive API documentation with Swagger UI
 - ✅ Input Validation with Jakarta Validation
 - ✅ Global Exception Handling
 - ✅ Clean Architecture (Controller → Service → Repository)
@@ -215,6 +216,7 @@ PROJECT (select and rename fields)
 - **Maven** for dependency management
 - **Lombok** for reducing boilerplate code
 - **Jakarta Validation** for input validation
+- **SpringDoc OpenAPI** for API documentation (Swagger UI)
 
 ## 📦 Project Structure
 
@@ -298,6 +300,44 @@ mvn spring-boot:run
 ```
 
 The application will start on `http://localhost:8080`
+
+## 📚 Swagger UI Documentation
+
+The application includes interactive API documentation powered by Swagger UI. After starting the application, you can access it at:
+
+### Access Swagger UI
+
+- **Swagger UI**: `http://localhost:8080/swagger-ui.html`
+- **Alternative**: `http://localhost:8080/swagger-ui/index.html`
+- **OpenAPI JSON**: `http://localhost:8080/api-docs`
+- **OpenAPI JSON (v3)**: `http://localhost:8080/v3/api-docs`
+
+### Features
+
+- **Interactive API Testing**: Test all endpoints directly from the browser
+- **API Groups**: Organized by functionality (Authentication, V1 APIs, Analytics, Ride Query APIs)
+- **Request/Response Examples**: See example payloads and responses
+- **Authentication Support**: Add JWT tokens directly in Swagger UI
+- **Auto-generated Documentation**: All endpoints are automatically documented
+
+### Using Swagger UI
+
+1. **Access Swagger UI**: Navigate to `http://localhost:8080/swagger-ui.html`
+2. **Select API Group**: Use the dropdown at the top to filter APIs by group
+3. **Try It Out**: Click on any endpoint → Click "Try it out" → Fill in parameters → Execute
+4. **Add Authentication**: Click the "Authorize" button (🔒) at the top right and enter your JWT token:
+   ```
+   Bearer YOUR_JWT_TOKEN_HERE
+   ```
+5. **View Responses**: See the response status, headers, and body directly in the UI
+
+### API Groups
+
+- **default**: All APIs combined
+- **auth**: Authentication APIs (register, login)
+- **v1**: V1 APIs (all version 1 endpoints)
+- **analytics**: Analytics APIs (aggregations)
+- **rides-query**: Ride Query APIs (search, filter, sort)
 
 ## 📡 API Endpoints
 
@@ -724,6 +764,16 @@ Web server failed to start. Port 8080 was already in use
 lsof -ti:8080 | xargs kill -9
 ```
 
+### Swagger UI Access Denied (403 Forbidden)
+```
+Access to localhost was denied - HTTP ERROR 403
+```
+**Solution:** 
+1. Make sure the application has been restarted after adding Swagger configuration
+2. Verify that Swagger paths are properly configured in `SecurityConfig.java`
+3. Try accessing: `http://localhost:8080/swagger-ui/index.html` instead
+4. Check application logs for any security filter errors
+
 ## 📚 Dependencies (from pom.xml)
 
 ```xml
@@ -775,6 +825,13 @@ lsof -ti:8080 | xargs kill -9
         <artifactId>lombok</artifactId>
         <optional>true</optional>
     </dependency>
+    
+    <!-- Swagger/OpenAPI Documentation -->
+    <dependency>
+        <groupId>org.springdoc</groupId>
+        <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+        <version>2.7.0</version>
+    </dependency>
 </dependencies>
 ```
 
@@ -790,6 +847,7 @@ Created as part of Spring Boot in-class mini project assignment.
 
 This project demonstrates:
 - REST API design
+- **API Documentation** with Swagger/OpenAPI
 - MongoDB integration with Spring Data
 - **MongoDB Query Operations** (OR queries, regex matching, range filters, date comparisons, sorting)
 - **MongoDB Aggregation Pipelines** (grouping, counting, summing, averaging, projections)
