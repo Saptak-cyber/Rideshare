@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -43,7 +44,10 @@ public class RideService {
         ride.setPickupLocation(request.getPickupLocation());
         ride.setDropLocation(request.getDropLocation());
         ride.setStatus("REQUESTED");
+        ride.setDistanceKm(request.getDistanceKm());
+        ride.setFareAmount(request.getFareAmount());
         ride.setCreatedAt(new Date());
+        ride.setRideDate(LocalDate.now());
         
         Ride savedRide = rideRepository.save(ride);
         return RideResponse.fromRide(savedRide);

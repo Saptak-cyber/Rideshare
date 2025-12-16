@@ -6,6 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
 import java.util.Date;
 
 @Data
@@ -27,5 +28,13 @@ public class Ride {
     
     private String status; // REQUESTED, ACCEPTED, COMPLETED
     
+    // Optional metrics for analytics/search
+    private Double distanceKm;
+    
+    private Double fareAmount;
+    
     private Date createdAt;
+    
+    // Stored without time component to simplify date-based filters
+    private LocalDate rideDate;
 }

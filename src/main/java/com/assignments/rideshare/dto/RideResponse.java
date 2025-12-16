@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
 import java.util.Date;
 
 @Data
@@ -19,6 +20,9 @@ public class RideResponse {
     private String dropLocation;
     private String status;
     private Date createdAt;
+    private Double distanceKm;
+    private Double fareAmount;
+    private LocalDate rideDate;
     
     public static RideResponse fromRide(Ride ride) {
         return new RideResponse(
@@ -28,7 +32,10 @@ public class RideResponse {
             ride.getPickupLocation(),
             ride.getDropLocation(),
             ride.getStatus(),
-            ride.getCreatedAt()
+            ride.getCreatedAt(),
+            ride.getDistanceKm(),
+            ride.getFareAmount(),
+            ride.getRideDate()
         );
     }
 }

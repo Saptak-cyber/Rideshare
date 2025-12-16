@@ -15,4 +15,8 @@ public class CreateRideRequest {
     
     @NotBlank(message = "Drop location is required")
     private String dropLocation;
+    
+    private Double distanceKm;
+    
+    private Double fareAmount;
 }

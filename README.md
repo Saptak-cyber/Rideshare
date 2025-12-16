@@ -11,6 +11,22 @@ A mini Ride Sharing backend application built with **Spring Boot**, **MongoDB**,
 - ✅ Accept Ride (Driver)
 - ✅ Complete Ride (User/Driver)
 - ✅ View User's Own Rides
+- ✅ **Advanced Ride Querying** (Search, Filter, Sort)
+  - Search rides by pickup/drop location (OR query with regex)
+  - Filter rides by distance range
+  - Filter rides by date range
+  - Sort rides by fare (ascending/descending)
+  - Get rides for specific user
+  - Get rides for user filtered by status
+  - Get driver's active rides
+  - Combined status and keyword filtering
+  - Advanced search with pagination
+  - Get rides on specific date
+- ✅ **Analytics Dashboard** (MongoDB Aggregations)
+  - Rides count per day
+  - Driver summary (total rides, completed, cancelled, avg distance, total fare)
+  - User spending analytics
+  - Status summary (count by status)
 - ✅ Input Validation with Jakarta Validation
 - ✅ Global Exception Handling
 - ✅ Clean Architecture (Controller → Service → Repository)
@@ -40,6 +56,10 @@ The RideShare application follows a **layered architecture** pattern with clear 
 │  │ Auth         │ │ Ride         │ │ Driver       │        │
 │  │ Controller   │ │ Controller   │ │ Controller   │        │
 │  └──────────────┘ └──────────────┘ └──────────────┘        │
+│  ┌──────────────┐ ┌──────────────┐ ┌──────────────┐        │
+│  │ RideQuery    │ │ Analytics    │ │ User         │        │
+│  │ Controller   │ │ Controller   │ │ Controller   │        │
+│  └──────────────┘ └──────────────┘ └──────────────┘        │
 └─────────────────────────────────────────────────────────────┘
                               ↓
 ┌─────────────────────────────────────────────────────────────┐
@@ -48,6 +68,10 @@ The RideShare application follows a **layered architecture** pattern with clear 
 │  │ User         │ │ Ride         │ │ Custom       │        │
 │  │ Service      │ │ Service      │ │ UserDetails  │        │
 │  └──────────────┘ └──────────────┘ └──────────────┘        │
+│  ┌──────────────┐ ┌──────────────┐                          │
+│  │ RideQuery    │ │ Analytics    │                          │
+│  │ Service      │ │ Service      │                          │
+│  └──────────────┘ └──────────────┘                          │
 └─────────────────────────────────────────────────────────────┘
                               ↓
 ┌─────────────────────────────────────────────────────────────┐
@@ -79,10 +103,14 @@ The RideShare application follows a **layered architecture** pattern with clear 
 - **RideController**: Manages ride operations for users (`/api/v1/rides/*`)
 - **DriverController**: Handles driver-specific operations (`/api/v1/driver/*`)
 - **UserController**: Manages user-related endpoints (`/api/v1/user/*`)
+- **RideQueryController**: Advanced ride querying endpoints (`/api/v1/rides/*`)
+- **AnalyticsController**: Analytics and aggregation endpoints (`/api/v1/analytics/*`)
 
 #### 3. **Service Layer**
 - **UserService**: Business logic for user registration and management
 - **RideService**: Core ride-sharing logic (create, accept, complete rides)
+- **RideQueryService**: Advanced querying with MongoDB criteria (search, filter, sort, pagination)
+- **AnalyticsService**: MongoDB aggregation pipelines for analytics (grouping, counting, summing)
 - **CustomUserDetailsService**: Integrates with Spring Security for authentication
 
 #### 4. **Repository Layer**
@@ -91,7 +119,7 @@ The RideShare application follows a **layered architecture** pattern with clear 
 
 #### 5. **Data Models**
 - **User**: `{ id, username, password, role }`
-- **Ride**: `{ id, userId, driverId, pickupLocation, dropLocation, status, createdAt }`
+- **Ride**: `{ id, userId, driverId, pickupLocation, dropLocation, status, createdAt, distanceKm, fareAmount, rideDate }`
 
 ### Authentication Flow
 
@@ -133,6 +161,39 @@ User (ROLE_USER)                  Driver (ROLE_DRIVER)
       │                                  │
       ├─ GET /api/v1/user/rides          │
       │  (View all rides)                │
+```
+
+### Query & Analytics Features
+
+#### Query Operations
+The application supports advanced querying capabilities using MongoDB Criteria API:
+
+1. **Search by Location**: OR query with case-insensitive regex matching on pickup/drop locations
+2. **Distance Filtering**: Range queries using `gte` (greater than or equal) and `lte` (less than or equal)
+3. **Date Range Filtering**: Date comparisons with AND criteria
+4. **Sorting**: Dynamic sorting by fare amount (ascending/descending)
+5. **Combined Filters**: AND + OR combinations for complex queries
+6. **Pagination**: Page-based pagination for large result sets
+
+#### Analytics Operations
+MongoDB Aggregation pipelines provide powerful analytics:
+
+1. **Grouping**: Group rides by date, status, or user/driver
+2. **Aggregations**: Count, sum, average calculations
+3. **Conditional Aggregations**: Count rides based on status conditions
+4. **Projections**: Transform and reshape data for reporting
+
+**Example Aggregation Pipeline:**
+```
+MATCH (filter by driverId)
+  ↓
+GROUP (by driverId)
+  - Count total rides
+  - Count completed rides (conditional)
+  - Average distance
+  - Sum total fare
+  ↓
+PROJECT (select and rename fields)
 ```
 
 ### Security Features
@@ -263,6 +324,30 @@ The application will start on `http://localhost:8080`
 | POST | `/api/v1/driver/rides/{id}/accept` | Accept a ride |
 | GET | `/api/v1/driver/rides` | View driver's rides |
 
+### Ride Query Endpoints (Authenticated)
+
+| Method | Endpoint | Description | Query Parameters |
+|--------|----------|-------------|------------------|
+| GET | `/api/v1/rides/search` | Search rides by pickup/drop location | `text` (required) |
+| GET | `/api/v1/rides/filter-distance` | Filter rides by distance range | `min`, `max` (optional) |
+| GET | `/api/v1/rides/filter-date-range` | Filter rides between dates | `start`, `end` (required, ISO date) |
+| GET | `/api/v1/rides/sort` | Sort rides by fare | `order` (asc/desc, default: asc) |
+| GET | `/api/v1/rides/user/{userId}` | Get all rides for a user | - |
+| GET | `/api/v1/rides/user/{userId}/status/{status}` | Get rides for user by status | - |
+| GET | `/api/v1/driver/{driverId}/active-rides` | Get driver's active rides | - |
+| GET | `/api/v1/rides/filter-status` | Filter by status + keyword search | `status`, `search` (optional) |
+| GET | `/api/v1/rides/advanced-search` | Advanced search with pagination | `search`, `status`, `sort`, `order`, `page`, `size` |
+| GET | `/api/v1/rides/date/{date}` | Get rides on specific date | - (date in path, ISO format) |
+
+### Analytics Endpoints (Authenticated)
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/analytics/rides-per-day` | Get rides count grouped by date |
+| GET | `/api/v1/analytics/driver/{driverId}/summary` | Get driver statistics (rides, avg distance, total fare) |
+| GET | `/api/v1/analytics/user/{userId}/spending` | Get user spending analytics |
+| GET | `/api/v1/analytics/status-summary` | Get count of rides grouped by status |
+
 ## 🧪 Testing with cURL
 
 ### 1. Register a User
@@ -320,9 +405,13 @@ curl -X POST http://localhost:8080/api/v1/rides \
 -H "Content-Type: application/json" \
 -d '{
   "pickupLocation": "Koramangala",
-  "dropLocation": "Indiranagar"
+  "dropLocation": "Indiranagar",
+  "distanceKm": 5.5,
+  "fareAmount": 150.0
 }'
 ```
+
+**Note:** `distanceKm` and `fareAmount` are optional fields. If omitted, they default to 0.0.
 
 ### 5. View Pending Rides (Driver)
 
@@ -352,6 +441,97 @@ curl -X GET http://localhost:8080/api/v1/user/rides \
 -H "Authorization: Bearer YOUR_JWT_TOKEN_HERE"
 ```
 
+### 9. Search Rides by Location
+
+```bash
+curl -X GET "http://localhost:8080/api/v1/rides/search?text=koramangala" \
+-H "Authorization: Bearer YOUR_JWT_TOKEN_HERE"
+```
+
+### 10. Filter Rides by Distance Range
+
+```bash
+curl -X GET "http://localhost:8080/api/v1/rides/filter-distance?min=2&max=10" \
+-H "Authorization: Bearer YOUR_JWT_TOKEN_HERE"
+```
+
+### 11. Filter Rides by Date Range
+
+```bash
+curl -X GET "http://localhost:8080/api/v1/rides/filter-date-range?start=2025-01-01&end=2025-01-31" \
+-H "Authorization: Bearer YOUR_JWT_TOKEN_HERE"
+```
+
+### 12. Sort Rides by Fare
+
+```bash
+curl -X GET "http://localhost:8080/api/v1/rides/sort?order=desc" \
+-H "Authorization: Bearer YOUR_JWT_TOKEN_HERE"
+```
+
+### 13. Get Rides for Specific User
+
+```bash
+curl -X GET http://localhost:8080/api/v1/rides/user/{userId} \
+-H "Authorization: Bearer YOUR_JWT_TOKEN_HERE"
+```
+
+### 14. Get Rides for User by Status
+
+```bash
+curl -X GET http://localhost:8080/api/v1/rides/user/{userId}/status/COMPLETED \
+-H "Authorization: Bearer YOUR_JWT_TOKEN_HERE"
+```
+
+### 15. Get Driver's Active Rides
+
+```bash
+curl -X GET http://localhost:8080/api/v1/driver/{driverId}/active-rides \
+-H "Authorization: Bearer DRIVER_JWT_TOKEN_HERE"
+```
+
+### 16. Advanced Search with Pagination
+
+```bash
+curl -X GET "http://localhost:8080/api/v1/rides/advanced-search?search=koramangala&status=COMPLETED&sort=fare&order=desc&page=0&size=10" \
+-H "Authorization: Bearer YOUR_JWT_TOKEN_HERE"
+```
+
+### 17. Get Rides on Specific Date
+
+```bash
+curl -X GET http://localhost:8080/api/v1/rides/date/2025-01-15 \
+-H "Authorization: Bearer YOUR_JWT_TOKEN_HERE"
+```
+
+### 18. Get Analytics - Rides Per Day
+
+```bash
+curl -X GET http://localhost:8080/api/v1/analytics/rides-per-day \
+-H "Authorization: Bearer YOUR_JWT_TOKEN_HERE"
+```
+
+### 19. Get Driver Summary
+
+```bash
+curl -X GET http://localhost:8080/api/v1/analytics/driver/{driverId}/summary \
+-H "Authorization: Bearer YOUR_JWT_TOKEN_HERE"
+```
+
+### 20. Get User Spending Analytics
+
+```bash
+curl -X GET http://localhost:8080/api/v1/analytics/user/{userId}/spending \
+-H "Authorization: Bearer YOUR_JWT_TOKEN_HERE"
+```
+
+### 21. Get Status Summary
+
+```bash
+curl -X GET http://localhost:8080/api/v1/analytics/status-summary \
+-H "Authorization: Bearer YOUR_JWT_TOKEN_HERE"
+```
+
 ## 📝 Request/Response Examples
 
 ### Register Request
@@ -369,9 +549,13 @@ curl -X GET http://localhost:8080/api/v1/user/rides \
 ```json
 {
   "pickupLocation": "Koramangala",
-  "dropLocation": "Indiranagar"
+  "dropLocation": "Indiranagar",
+  "distanceKm": 5.5,
+  "fareAmount": 150.0
 }
 ```
+
+**Note:** `distanceKm` and `fareAmount` are optional. If not provided, they will default to 0.0.
 
 ### Ride Response
 
@@ -383,8 +567,66 @@ curl -X GET http://localhost:8080/api/v1/user/rides \
   "pickupLocation": "Koramangala",
   "dropLocation": "Indiranagar",
   "status": "REQUESTED",
-  "createdAt": "2025-12-06T10:30:00.000+00:00"
+  "createdAt": "2025-12-06T10:30:00.000+00:00",
+  "distanceKm": 5.5,
+  "fareAmount": 150.0,
+  "rideDate": "2025-01-15"
 }
+```
+
+### Analytics Response Examples
+
+**Rides Per Day:**
+```json
+[
+  {
+    "rideDate": "2025-01-15",
+    "count": 10
+  },
+  {
+    "rideDate": "2025-01-16",
+    "count": 15
+  }
+]
+```
+
+**Driver Summary:**
+```json
+{
+  "driverId": "6581f8a3b2e1c45a3d123455",
+  "totalRides": 50,
+  "completedRides": 45,
+  "cancelledRides": 2,
+  "avgDistance": 8.5,
+  "totalFare": 7500.0
+}
+```
+
+**User Spending:**
+```json
+{
+  "userId": "6581f8a3b2e1c45a3d123455",
+  "totalSpent": 2500.0,
+  "completedRides": 20
+}
+```
+
+**Status Summary:**
+```json
+[
+  {
+    "status": "REQUESTED",
+    "count": 5
+  },
+  {
+    "status": "ACCEPTED",
+    "count": 10
+  },
+  {
+    "status": "COMPLETED",
+    "count": 100
+  }
+]
 ```
 
 ## 🛡️ Security Features
@@ -423,6 +665,8 @@ The application uses global exception handling with consistent error responses:
 ### Create Ride:
 - Pickup Location: required, not blank
 - Drop Location: required, not blank
+- Distance (km): optional, numeric
+- Fare Amount: optional, numeric
 
 ## 🗄️ Database Schema
 
@@ -444,8 +688,11 @@ The application uses global exception handling with consistent error responses:
   "driverId": String (nullable),
   "pickupLocation": String,
   "dropLocation": String,
-  "status": String ("REQUESTED" | "ACCEPTED" | "COMPLETED"),
-  "createdAt": Date
+  "status": String ("REQUESTED" | "ACCEPTED" | "COMPLETED" | "CANCELLED"),
+  "createdAt": Date,
+  "distanceKm": Double,
+  "fareAmount": Double,
+  "rideDate": LocalDate
 }
 ```
 
@@ -544,6 +791,9 @@ Created as part of Spring Boot in-class mini project assignment.
 This project demonstrates:
 - REST API design
 - MongoDB integration with Spring Data
+- **MongoDB Query Operations** (OR queries, regex matching, range filters, date comparisons, sorting)
+- **MongoDB Aggregation Pipelines** (grouping, counting, summing, averaging, projections)
+- **Advanced Querying** (pagination, multi-criteria search, combined filters)
 - JWT authentication & authorization
 - Role-based access control
 - Input validation

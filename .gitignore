@@ -33,3 +33,4 @@ build/
 .vscode/
 src/main/resources/application.properties
 QUICK_START.md
+test_all_apis.sh
